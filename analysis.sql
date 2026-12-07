@@ -181,3 +181,79 @@ SELECT full_name, total_minutes, NTILE(4) OVER (
 ) AS engagement_quartiles
 FROM watch_time
 ORDER BY engagement_quartiles, total_minutes DESC;
+
+
+
+-- ==================================================
+-- SECTION D: Window Functions - trends over time
+-- ==================================================
+
+WITH monthly_revenue AS (
+  SELECT strftime('%Y-%m', pay_date) AS month,
+  SUM(amount) AS revenue
+  FROM payments
+  GROUP BY month 
+)
+
+SELECT month, revenue, SUM(revenue) OVER (
+  ORDER BY month
+  ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW 
+) AS cumulative_revenue
+FROM monthly_revenue
+ORDER BY month ASC;
+
+
+-- Q15: Monthly signups and month-over-month change using LAG()
+WITH monthly_signups AS (
+  SELECT strftime('%Y-%m', signup_date) AS month,
+  COUNT(*) AS signups
+  FROM users
+  GROUP BY month
+),
+
+signup_trends AS (
+  SELECT month, signups, LAG(signups) OVER (
+    ORDER BY month
+  ) AS previous_month_signups
+  FROM monthly_signups
+)
+
+SELECT month, signups, previous_month_signups, signups - previous_month_signups AS signup_change
+FROM signup_trends
+ORDER BY month;
+
+
+-- Q16: Monthly revenue and percentage change using LAG()
+WITH monthly_revenue AS (
+  SELECT strftime('%Y-%m', pay_date) AS month,
+  SUM(amount) AS revenue
+  FROM payments
+  GROUP BY month
+),
+
+revenue_trends AS (
+  SELECT month, revenue, LAG(revenue) OVER (
+    ORDER BY month
+  ) AS previous_month_revenue
+  FROM monthly_revenue
+)
+
+SELECT month, revenue, previous_month_revenue, ROUND(100.0 * (revenue - previous_month_revenue) / NULLIF(previous_month_revenue, 0)
+, 2) AS percentage_change
+FROM revenue_trends
+ORDER BY month;
+
+
+-- Q17: User 1's viewing history and days since their previous view 
+WITH user_views AS (
+  SELECT view_id, user_id, show_id, watch_date, LAG(watch_date) OVER (
+    ORDER BY watch_date, view_id
+  ) AS previous_view_date
+  FROM views
+  WHERE user_id = 1
+)
+
+SELECT view_id, user_id, watch_date, previous_view_date, ROUND(
+  julianday(watch_date) - julianday(previous_view_date)) AS days_since_previous_view
+FROM user_views
+ORDER BY watch_date, view_id;

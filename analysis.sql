@@ -257,3 +257,52 @@ SELECT view_id, user_id, watch_date, previous_view_date, ROUND(
   julianday(watch_date) - julianday(previous_view_date)) AS days_since_previous_view
 FROM user_views
 ORDER BY watch_date, view_id;
+
+
+
+-- ==================================================
+-- SECTION E: Cohort and Retention
+-- ==================================================
+
+-- Q18: users by signup month cohort
+SELECT strftime('%Y-%m', signup_date) AS cohort_month, COUNT(*) AS total_users, SUM(
+  CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_users,
+  ROUND(100.0 * SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) / COUNT(*), 1) AS retention_percentage
+  FROM users
+  GROUP BY cohort_month
+  ORDER BY cohort_month;
+
+
+-- Q19: Best and Worst retention cohorts
+WITH cohort_retention AS (
+  SELECT strftime('%Y-%m', signup_date) AS cohort_month,
+  COUNT(*) AS total_users,
+  SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_users,
+  ROUND(100.0 * SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) / COUNT(*), 1) AS retention_percentage
+  FROM users
+  GROUP BY cohort_month
+)
+
+SELECt * cohort_retention
+ORDER BY cohort_retention DESC;
+
+
+-- Q20: Active users with no viewing for 30+ days (at risk of cancelling)
+WITH last_view AS (
+  SELECT user_id, MAX(watch_date) AS last_view_date
+  FROM views
+  GROUP BY user_id
+),
+days_gap AS (
+  SELECT u.user_id, u.full_name, LOWER(u.country) AS country, u.plan,
+    l.last_view_date,
+    ROUND(julianday((SELECT MAX(watch_date) FROM views))
+    - julianday(l.last_view_date)) AS days_inactive
+  FROM users u
+  LEFT JOIN last_view l ON u.user_id = l.user_id
+  WHERE u.is_active = 1
+)
+SELECT *
+FROM days_gap
+WHERE days_inactive > 30 OR days_inactive IS NULL
+ORDER BY days_inactive DESC;

@@ -1,6 +1,6 @@
 # StreamFlix Growth Analysis
 
-A SQL investigation of the first six months (January to June 2026) of **StreamFlix**, a fictional African streaming service. Acting as the data analyst, I used dates, CTEs, window functions and cohort analysis to answer questions a Head of Growth would ask: Is revenue still growing? Which plan earns the most? Who is watching what? Are we keeping the users we win?
+A SQL investigation of the first six months (January to June 2026) of **StreamFlix**, a fictional streaming service. Acting as the data analyst, I used dates, CTEs, window functions and cohort analysis to answer questions a Head of Growth would ask: Is revenue still growing? Which plan earns the most? Who is watching what? Are we keeping the users we win?
 
 **Name:** Kuhlekonke Phungula
 **Cohort:** Melsoft Academy, Data Science January 2026 Cohort
